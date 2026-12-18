@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bikaner House" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <title>Bikaner House — Mobile Attendance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(0.985); opacity: 0.92; }
+      50% { transform: scale(1.015); opacity: 1; }
+    }
+    .countdown-pulse {
+      animation: pulse-ring 1s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-16 select-none">
+
+  <!-- Top App Bar -->
+  <header class="bg-slate-950 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-lg mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+          <h1 class="text-base font-extrabold tracking-wide text-white truncate">BIKANER HOUSE</h1>
+        </div>
+        <div class="flex items-center gap-2 mt-0.5">
+          <p id="liveClock" class="text-xs font-medium text-amber-400">--:--:--</p>
+          <span id="cloudBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">Local</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnVoiceToggle" type="button" onclick="toggleVoiceMute()" title="Mute / Unmute Voice"
+          class="bg-slate-800 hover:bg-slate-700 active:scale-95 transition p-2.5 rounded-xl border border-slate-700 flex items-center justify-center">
+          <svg id="voiceIconOn" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/>
+          </svg>
+          <svg id="voiceIconOff" class="w-4 h-4 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm11 4l-6 6m0-6l6 6"/>
+          </svg>
+        </button>
+        <button type="button" onclick="testFemaleVoice()"
+          class="bg-amber-600 hover:bg-amber-500 active:scale-95 transition text-xs font-bold px-2.5 py-2.5 rounded-xl text-white">
+          Test Voice
+        </button>
+        <button type="button" onclick="refreshGPS()"
+          class="bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-xs font-semibold px-2.5 py-2.5 rounded-xl border border-slate-700 flex items-center gap-1">
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2m10-10h-2M4 12H2m15.364-6.364l-1.414 1.414M8.05 15.95l-1.414 1.414m10.728 0l-1.414-1.414M8.05 8.05L6.636 6.636M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+          </svg>
+          <span>GPS</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Role Tabs -->
+    <div class="max-w-lg mx-auto grid grid-cols-2 bg-slate-900 border-t border-slate-800">
+      <button id="tabEmp" type="button" onclick="switchTab('emp')"
+        class="py-3.5 text-sm font-bold tracking-wider uppercase border-b-4 border-amber-500 text-white bg-slate-950 transition">
+        EMPLOYEE
+      </button>
+      <button id="tabAdm" type="button" onclick="switchTab('adm')"
+        class="py-3.5 text-sm font-bold tracking-wider uppercase border-b-4 border-transparent text-slate-400 hover:text-slate-200 transition">
+        EMPLOYER
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Message Banner (No alert()) -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none hidden">
+    <div class="bg-slate-900 text-white px-4 py-3.5 rounded-2xl shadow-xl border border-slate-700 text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto">
+      <span id="toastText"></span>
+      <button type="button" onclick="hideToast()" class="text-amber-400 hover:text-amber-300 text-xs font-extrabold uppercase px-2 py-1 shrink-0">OK</button>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (No confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-950/70 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
+      <h3 class="text-base font-extrabold text-slate-900" id="confirmTitle">Confirm Action</h3>
+      <p class="text-sm text-slate-600 mt-1.5" id="confirmMessage">Are you sure?</p>
+      <div class="grid grid-cols-2 gap-3 mt-5">
+        <button type="button" onclick="closeConfirm(false)" class="py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">Cancel</button>
+        <button type="button" onclick="closeConfirm(true)" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Radius Modal (No prompt()) -->
+  <div id="radiusModal" class="fixed inset-0 bg-slate-950/70 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
+      <h3 class="text-base font-extrabold text-slate-900" id="radiusModalTitle">Edit Geofence Radius</h3>
+      <p class="text-xs text-slate-500 mt-1">Allowed distance in meters from site center:</p>
+      <input type="number" id="radiusModalInput" min="10" max="10000"
+        class="w-full mt-3 px-3.5 py-3 rounded-xl border border-slate-300 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      <div class="grid grid-cols-2 gap-3 mt-4">
+        <button type="button" onclick="closeRadiusModal(false)" class="py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">Cancel</button>
+        <button type="button" onclick="closeRadiusModal(true)" class="py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm">Save Radius</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-lg mx-auto px-3.5 pt-4 space-y-4">
+
+    <!-- ==================== EMPLOYEE VIEW ==================== -->
+    <section id="viewEmp" class="space-y-4">
+
+      <!-- GPS & Test Mode Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-2.5 gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Location Status</span>
+          <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200">
+            <input type="checkbox" id="testModeToggle" onchange="toggleTestMode()" class="w-4 h-4 accent-amber-600 rounded" />
+            <span class="text-xs font-bold text-slate-700">Test GPS Mode</span>
+          </label>
+        </div>
+
+        <div id="testLocationBox" class="hidden mb-3 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+          <label for="simSiteSelect" class="block text-[11px] font-extrabold uppercase text-amber-800 mb-1">Simulate Standing At Site:</label>
+          <select id="simSiteSelect" onchange="applySimulatedGPS()"
+            class="w-full px-3 py-2.5 rounded-lg bg-white border border-amber-300 text-sm font-bold text-slate-900">
+            <option value="LOC1">Shivagange (13.1723, 77.2261)</option>
+            <option value="LOC2">Ganesh Temple (13.2315, 77.2432)</option>
+            <option value="LOC3">Dabaspet (13.2274, 77.2425)</option>
+            <option value="OUTSIDE">Outside All Zones (Test Block)</option>
+          </select>
+        </div>
+
+        <div id="gpsBanner" class="rounded-xl p-3 text-xs font-bold border border-dashed border-slate-300 bg-slate-50 text-slate-600 flex items-center gap-2.5">
+          <span id="gpsDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="gpsStatusText">Checking GPS coordinates...</span>
+        </div>
+      </div>
+
+      <!-- Employee Punch Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3.5">
+        <div>
+          <label for="empSelect" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Select Employee</label>
+          <select id="empSelect" onchange="onEmployeeSelectChange()"
+            class="w-full px-3.5 py-3.5 rounded-xl border border-slate-300 bg-white text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="empPinInput" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Employee 4-Digit PIN</label>
+            <span id="pinHintBadge" class="text-[11px] font-semibold text-slate-400">PIN: 1101</span>
+          </div>
+          <input type="password" id="empPinInput" inputmode="numeric" maxlength="6" placeholder="••••"
+            class="w-full px-3.5 py-3.5 rounded-xl border border-slate-300 bg-slate-50 text-center text-xl tracking-[0.4em] font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <!-- 5-Second Delay Countdown Box -->
+        <div id="empCountdownBox" class="hidden rounded-xl bg-amber-50 border-2 border-amber-400 p-3.5 text-center countdown-pulse">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-amber-800" id="empCountdownLabel">Verifying Punch...</p>
+          <p class="text-3xl font-black text-amber-600 mt-0.5"><span id="empCountdownNum">5</span>s</p>
+        </div>
+
+        <!-- Punch Buttons -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button id="btnDailyIn" type="button" onclick="employeePunch('IN')"
+            class="py-4 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] disabled:opacity-50 text-white font-extrabold text-base tracking-wide shadow-sm transition">
+            DAILY IN
+          </button>
+          <button id="btnDailyOut" type="button" onclick="employeePunch('OUT')"
+            class="py-4 px-3 rounded-xl bg-rose-700 hover:bg-rose-800 active:scale-[0.98] disabled:opacity-50 text-white font-extrabold text-base tracking-wide shadow-sm transition">
+            DAILY OUT
+          </button>
+        </div>
+
+        <!-- Live Voice Status Bar -->
+        <div id="voiceStatusBadge" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 flex items-center justify-between gap-2">
+          <span class="flex items-center gap-1.5 min-w-0">
+            <span id="voiceStatusDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+            <span id="voiceStatusText" class="truncate">Voice Ready — Tap Test Voice to verify</span>
+          </span>
+          <span id="activeVoiceName" class="text-[10px] font-mono text-slate-400 shrink-0 max-w-[110px] truncate">Auto</span>
+        </div>
+      </div>
+
+      <!-- Employee Personal Logbook -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Recent Attendance Log</h2>
+          <span id="todayDateLabel" class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-400">
+                <th class="py-2 pr-2">Date</th>
+                <th class="py-2 px-2">In</th>
+                <th class="py-2 px-2">Out</th>
+                <th class="py-2 pl-2">Location</th>
+              </tr>
+            </thead>
+            <tbody id="empLogBody" class="divide-y divide-slate-100 text-xs font-semibold text-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EMPLOYER PIN GATE ==================== -->
+    <section id="viewAdmGate" class="hidden">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center mx-auto mb-2.5 shadow">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+          </div>
+          <h2 class="text-base font-extrabold text-slate-900">Bikaner House Employer Access</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Enter Employer PIN (2026) — 5-second delay before unlock</p>
+        </div>
+
+        <input type="password" id="admPinInput" inputmode="numeric" maxlength="10" placeholder="••••"
+          class="w-full px-4 py-3.5 rounded-xl border border-slate-300 bg-slate-50 text-center text-2xl tracking-[0.4em] font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+
+        <div id="admCountdownBox" class="hidden rounded-xl bg-amber-50 border-2 border-amber-400 p-3.5 text-center countdown-pulse">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Authenticating Employer...</p>
+          <p class="text-3xl font-black text-amber-600 mt-0.5"><span id="admCountdownNum">5</span>s</p>
+        </div>
+
+        <button id="btnUnlockAdm" type="button" onclick="adminLogin()"
+          class="w-full py-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] disabled:opacity-50 text-white font-extrabold text-sm uppercase tracking-wider shadow transition">
+          Unlock Employer Dashboard
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== EMPLOYER DASHBOARD ==================== -->
+    <section id="viewAdm" class="hidden space-y-4">
+
+      <!-- Export, Backup & Cloud Sync Controls -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Employer Admin Panel</h2>
+            <p class="text-[11px] text-slate-500">Bikaner House Master Controls</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="manualCloudSync()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200">
+              Sync Cloud
+            </button>
+            <button type="button" onclick="adminLogout()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200">
+              Lock
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="exportCSV()" class="py-3 px-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">
+            Export CSV
+          </button>
+          <button type="button" onclick="backupJSON()" class="py-3 px-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">
+            Backup JSON
+          </button>
+          <button type="button" onclick="document.getElementById('restoreInput').click()" class="py-3 px-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-extrabold">
+            Restore JSON
+          </button>
+          <input type="file" id="restoreInput" accept=".json" class="hidden" onchange="restoreAttendanceJSON(event)" />
+        </div>
+      </div>
+
+      <!-- Geofence Site Calibration -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Authorized Sites (Geofence)</h3>
+        <div id="siteSummaryList" class="space-y-1.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200"></div>
+
+        <select id="adminSiteSelect" class="w-full px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900"></select>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="updateSiteToCurrentGPS()" class="py-3 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+            Set Site to Current GPS
+          </button>
+          <button type="button" onclick="openRadiusModal()" class="py-3 px-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">
+            Edit Radius (m)
+          </button>
+        </div>
+      </div>
+
+      <!-- Add New Employee -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Add New Staff</h3>
+        <div class="flex gap-2">
+          <input type="text" id="newStaffName" placeholder="Full Name" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold uppercase" />
+          <input type="text" id="newStaffPin" inputmode="numeric" maxlength="6" placeholder="PIN" class="w-24 px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-center" />
+          <button type="button" onclick="addNewStaff()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shrink-0">
+            Add
+          </button>
+        </div>
+      </div>
+
+      <!-- Master Attendance Log -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Full Attendance Records</h3>
+          <div class="flex items-center gap-1.5">
+            <input type="date" id="adminDateFilter" onchange="renderAdminLogs()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700" />
+            <button type="button" onclick="clearDateFilter()" class="text-xs font-bold text-amber-700 px-2 py-1">All</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-400">
+                <th class="py-2 pr-2">Staff / Date</th>
+                <th class="py-2 px-2">In / Out</th>
+                <th class="py-2 px-2">Site</th>
+                <th class="py-2 pl-2 text-right">Del</th>
+              </tr>
+            </thead>
+            <tbody id="adminLogBody" class="divide-y divide-slate-100 text-xs font-semibold text-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+<script>
+// ============================================================================
+// OPTIONAL CENTRAL CLOUD SYNC (FIREBASE REALTIME DATABASE OR SUPABASE)
+// Set CLOUD_PROVIDER to "none", "firebase", or "supabase"
+// ============================================================================
+const CLOUD_PROVIDER = "none"; // "none" | "firebase" | "supabase"
+
+// Option A: Firebase Realtime Database
+const FIREBASE_DB_URL = "https://YOUR_PROJECT_ID.firebaseio.com";
+const FIREBASE_AUTH_TOKEN = ""; // Optional if rules require ?auth=TOKEN
+
+// Option B: Supabase REST API
+// Table `attendance_logs` columns: id, code, name, date, in_time, out_time, status, site
+const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_TABLE = "attendance_logs";
+
+async function pushRecordToCentralDB(record) {
+  if (CLOUD_PROVIDER === "none") return { synced: false, reason: "local-only" };
+
+  if (CLOUD_PROVIDER === "firebase") {
+    const base = FIREBASE_DB_URL.replace(/\/+$/, "");
+    const query = FIREBASE_AUTH_TOKEN ? `?auth=${encodeURIComponent(FIREBASE_AUTH_TOKEN)}` : "";
+    const res = await fetch(`${base}/bikaner_house/logs/${record.id}.json${query}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(record)
+    });
+    if (!res.ok) throw new Error(`Firebase sync failed (${res.status})`);
+    return { synced: true };
+  }
+
+  if (CLOUD_PROVIDER === "supabase") {
+    const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${SUPABASE_TABLE}`;
+    const payload = {
+      id: String(record.id),
+      code: record.code,
+      name: record.name,
+      date: record.date,
+      in_time: record.inTime || "",
+      out_time: record.outTime || "",
+      status: record.status || "",
+      site: record.site || ""
+    };
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        Prefer: "resolution=merge-duplicates"
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error(`Supabase sync failed (${res.status})`);
+    return { synced: true };
+  }
+
+  return { synced: false };
+}
+
+async function pullRecordsFromCentralDB() {
+  if (CLOUD_PROVIDER === "none") return null;
+
+  if (CLOUD_PROVIDER === "firebase") {
+    const base = FIREBASE_DB_URL.replace(/\/+$/, "");
+    const query = FIREBASE_AUTH_TOKEN ? `?auth=${encodeURIComponent(FIREBASE_AUTH_TOKEN)}` : "";
+    const res = await fetch(`${base}/bikaner_house/logs.json${query}`);
+    if (!res.ok) throw new Error(`Firebase fetch failed (${res.status})`);
+    const raw = await res.json();
+    if (!raw) return [];
+    return Object.values(raw).sort((a, b) => Number(b.id) - Number(a.id));
+  }
+
+  if (CLOUD_PROVIDER === "supabase") {
+    const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${SUPABASE_TABLE}?select=*&order=id.desc`;
+    const res = await fetch(url, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
+    if (!res.ok) throw new Error(`Supabase fetch failed (${res.status})`);
+    const rows = await res.json();
+    return rows.map((r) => ({
+      id: Number(r.id) || r.id,
+      code: r.code,
+      name: r.name,
+      date: r.date,
+      inTime: r.in_time || "",
+      outTime: r.out_time || "",
+      status: r.status || "",
+      site: r.site || ""
+    }));
+  }
+
+  return null;
+}
+
+async function deleteRecordFromCentralDB(recordId) {
+  if (CLOUD_PROVIDER === "none") return;
+
+  if (CLOUD_PROVIDER === "firebase") {
+    const base = FIREBASE_DB_URL.replace(/\/+$/, "");
+    const query = FIREBASE_AUTH_TOKEN ? `?auth=${encodeURIComponent(FIREBASE_AUTH_TOKEN)}` : "";
+    await fetch(`${base}/bikaner_house/logs/${recordId}.json${query}`, { method: "DELETE" });
+  } else if (CLOUD_PROVIDER === "supabase") {
+    const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(recordId)}`;
+    await fetch(url, {
+      method: "DELETE",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
+  }
+}
+
+async function syncAttendanceWithCloud(recordToPush = null) {
+  const badge = document.getElementById("cloudBadge");
+  if (CLOUD_PROVIDER === "none") {
+    if (badge) badge.textContent = "Local";
+    return false;
+  }
+
+  try {
+    if (badge) badge.textContent = "Syncing...";
+    if (recordToPush) {
+      await pushRecordToCentralDB(recordToPush);
+    }
+    const remoteLogs = await pullRecordsFromCentralDB();
+    if (Array.isArray(remoteLogs)) {
+      appState.logs = remoteLogs;
+      saveState();
+      renderEmployeeLogs();
+      renderAdminLogs();
+    }
+    if (badge) badge.textContent = CLOUD_PROVIDER === "firebase" ? "Firebase ✓" : "Supabase ✓";
+    return true;
+  } catch (err) {
+    if (badge) badge.textContent = "Offline";
+    console.warn("Central sync pending/offline:", err.message);
+    return false;
+  }
+}
+
+async function manualCloudSync() {
+  if (CLOUD_PROVIDER === "none") {
+    showToast("Cloud sync disabled. Set CLOUD_PROVIDER to 'firebase' or 'supabase'.");
+    return;
+  }
+  const ok = await syncAttendanceWithCloud();
+  showToast(ok ? "Cloud records synced." : "Cloud sync offline — showing local data.");
+}
+
+// ============================================================================
+// APP CONSTANTS & STATE
+// ============================================================================
+const STORAGE_KEY = "bikaner_house_pwa_v5";
+const EMPLOYER_PIN = "2026";
+const SHIFT_CUTOFF = "09:30";
+const DELAY_SEC = 5;
+
+const INITIAL_STATE = {
+  employees: [
+    { code: "01", name: "LOKESH", pin: "1101" },
+    { code: "02", name: "STEPHEN", pin: "1102" },
+    { code: "03", name: "YASHWANTH", pin: "1103" },
+    { code: "04", name: "GOURAV", pin: "1104" }
+  ],
+  locations: [
+    { id: "LOC1", name: "Shivagange", lat: 13.1723, lon: 77.2261, radius: 300 },
+    { id: "LOC2", name: "Ganesh Temple", lat: 13.2315, lon: 77.2432, radius: 300 },
+    { id: "LOC3", name: "Dabaspet", lat: 13.2274, lon: 77.2425, radius: 300 }
+  ],
+  logs: []
+};
+
+let appState = loadState();
+let currentCoords = null;
+let verifiedSite = null;
+let isEmployerUnlocked = false;
+let activeCountdown = null;
+let pendingConfirmAction = null;
+let isVoiceMuted = false;
+let selectedFemaleVoice = null;
+let audioCtx = null;
+let isVoiceUnlocked = false;
+
+// ============================================================================
+// VOICE & CHIME ENGINE
+// ============================================================================
+function updateVoiceStatus(statusText, state) {
+  try {
+    const textEl = document.getElementById("voiceStatusText");
+    const dotEl = document.getElementById("voiceStatusDot");
+    const badgeEl = document.getElementById("voiceStatusBadge");
+    const nameEl = document.getElementById("activeVoiceName");
+
+    if (textEl) textEl.textContent = statusText;
+    if (nameEl && selectedFemaleVoice && selectedFemaleVoice.name) {
+      nameEl.textContent = selectedFemaleVoice.name.replace(/Microsoft |Google /g, "").slice(0, 16);
+    }
+    if (!dotEl || !badgeEl) return;
+
+    if (state === "speaking") {
+      dotEl.className = "w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0";
+      badgeEl.className = "rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-bold text-emerald-800 flex items-center justify-between gap-2";
+    } else if (state === "error") {
+      dotEl.className = "w-2 h-2 rounded-full bg-rose-500 shrink-0";
+      badgeEl.className = "rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-bold text-rose-800 flex items-center justify-between gap-2";
+    } else {
+      dotEl.className = "w-2 h-2 rounded-full bg-amber-500 shrink-0";
+      badgeEl.className = "rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 flex items-center justify-between gap-2";
+    }
+  } catch (e) {}
+}
+
+function initFemaleVoice() {
+  try {
+    if (!("speechSynthesis" in window)) {
+      updateVoiceStatus("Speech not supported in this browser", "error");
+      return;
+    }
+
+    const pickVoice = () => {
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return;
+
+        const preferredPatterns = [
+          /Google UK English Female/i,
+          /Google.*India.*Female/i,
+          /en-IN.*Female/i,
+          /Heera|Neerja|Raveena|Aditi|Kavya/i,
+          /Microsoft Zira/i,
+          /Samantha|Victoria|Karen|Moira|Tessa|Fiona/i,
+          /Female|Woman/i
+        ];
+
+        for (let i = 0; i < preferredPatterns.length; i++) {
+          const match = voices.find((v) =>
+            preferredPatterns[i].test(v.name) || preferredPatterns[i].test(v.lang)
+          );
+          if (match) {
+            selectedFemaleVoice = match;
+            updateVoiceStatus("Voice Ready (Female)", "ready");
+            return;
+          }
+        }
+
+        selectedFemaleVoice = voices.find((v) => /^en/i.test(v.lang)) || voices[0];
+        updateVoiceStatus("Voice Ready", "ready");
+      } catch (err) {
+        updateVoiceStatus("Voice Ready (Fallback)", "ready");
+      }
+    };
+
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = pickVoice;
+  } catch (e) {
+    updateVoiceStatus("Browser blocked voice API", "error");
+  }
+}
+
+function unlockMobileAudio() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass && !audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  } catch (e) {}
+
+  try {
+    if ("speechSynthesis" in window) {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      if (!isVoiceUnlocked) {
+        const primer = new SpeechSynthesisUtterance(" ");
+        primer.volume = 0.01;
+        primer.rate = 2.0;
+        if (selectedFemaleVoice) primer.voice = selectedFemaleVoice;
+        window.speechSynthesis.speak(primer);
+        isVoiceUnlocked = true;
+      }
+    }
+  } catch (e) {}
+}
+
+function playAttentionChime(type) {
+  if (isVoiceMuted) return;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioCtx) audioCtx = new AudioContextClass();
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+
+    const now = audioCtx.currentTime;
+    const notes = type === "error" ? [440, 330] : [660, 880];
+    notes.forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+      gain.gain.setValueAtTime(0.35, now + idx * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.11);
+      osc.stop(now + idx * 0.11 + 0.24);
+    });
+  } catch (e) {}
+}
+
+function speakFemaleLoud(text, chimeType) {
+  if (isVoiceMuted) {
+    updateVoiceStatus("Voice Muted", "ready");
+    return;
+  }
+
+  playAttentionChime(chimeType || "success");
+
+  try {
+    if (!("speechSynthesis" in window)) {
+      updateVoiceStatus("Speech not available on this device", "error");
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+
+    const utter = new SpeechSynthesisUtterance(text);
+    if (!selectedFemaleVoice) {
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length) {
+        selectedFemaleVoice =
+          voices.find((v) =>
+            /Google UK English Female|Microsoft Zira|Samantha|Heera|Neerja|Female/i.test(v.name)
+          ) ||
+          voices.find((v) => /^en/i.test(v.lang)) ||
+          voices[0];
+      }
+    }
+
+    if (selectedFemaleVoice) {
+      utter.voice = selectedFemaleVoice;
+      utter.lang = selectedFemaleVoice.lang || "en-IN";
+    } else {
+      utter.lang = "en-IN";
+    }
+
+    utter.volume = 1.0;
+    utter.rate = 0.94;
+    utter.pitch = 1.15;
+
+    utter.onstart = () => updateVoiceStatus(`Speaking: "${text}"`, "speaking");
+    utter.onend = () => updateVoiceStatus("Voice Ready (Female)", "ready");
+    utter.onerror = () => updateVoiceStatus("Audio blocked — open directly in Chrome", "error");
+
+    window.speechSynthesis.resume();
+    window.speechSynthesis.speak(utter);
+    updateVoiceStatus(`Speaking: "${text}"`, "speaking");
+  } catch (e) {
+    updateVoiceStatus("Voice fallback: check device media volume", "error");
+  }
+}
+
+function toggleVoiceMute() {
+  isVoiceMuted = !isVoiceMuted;
+  document.getElementById("voiceIconOn").classList.toggle("hidden", isVoiceMuted);
+  document.getElementById("voiceIconOff").classList.toggle("hidden", !isVoiceMuted);
+
+  if (isVoiceMuted) {
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch (e) {}
+    updateVoiceStatus("Voice Muted", "ready");
+    showToast("Female voice muted.");
+  } else {
+    unlockMobileAudio();
+    speakFemaleLoud("Female voice announcements enabled.", "success");
+    showToast("Female voice unmuted (Max Volume).");
+  }
+}
+
+function testFemaleVoice() {
+  unlockMobileAudio();
+  speakFemaleLoud("Lokesh, you have logged in.", "success");
+  showToast('Playing: "Lokesh, you have logged in."');
+}
+
+function formatDisplayName(upperName) {
+  if (!upperName) return "";
+  return upperName.charAt(0).toUpperCase() + upperName.slice(1).toLowerCase();
+}
+
+// ============================================================================
+// SAFE LOCAL STORAGE
+// ============================================================================
+function loadState() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.locations) && Array.isArray(parsed.logs)) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(INITIAL_STATE));
+}
+
+function saveState() {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) {
+    showToast("Storage error: Browser blocked localStorage.");
+  }
+}
+
+// ============================================================================
+// UI HELPERS (NO alert / confirm / prompt)
+// ============================================================================
+function showToast(msg) {
+  const container = document.getElementById("toastContainer");
+  document.getElementById("toastText").textContent = msg;
+  container.classList.remove("hidden");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(hideToast, 4000);
+}
+
+function hideToast() {
+  document.getElementById("toastContainer").classList.add("hidden");
+}
+
+function openConfirm(title, message, onYes) {
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmMessage").textContent = message;
+  pendingConfirmAction = onYes;
+  const modal = document.getElementById("confirmModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeConfirm(confirmed) {
+  const modal = document.getElementById("confirmModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  if (confirmed && typeof pendingConfirmAction === "function") {
+    pendingConfirmAction();
+  }
+  pendingConfirmAction = null;
+}
+
+function getTodayDate() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getCurrentTime() {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
+// ============================================================================
+// GEOFENCING (HAVERSINE)
+// ============================================================================
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function evaluateCoordinates(lat, lon, isSimulated) {
+  currentCoords = { lat, lon };
+  verifiedSite = null;
+  let closest = { name: "None", dist: Infinity };
+
+  for (const loc of appState.locations) {
+    const dist = haversineMeters(lat, lon, loc.lat, loc.lon);
+    if (dist < closest.dist) {
+      closest = { name: loc.name, dist: Math.round(dist) };
+    }
+    if (dist <= loc.radius) {
+      verifiedSite = { ...loc, dist: Math.round(dist) };
+      break;
+    }
+  }
+
+  const banner = document.getElementById("gpsBanner");
+  const dot = document.getElementById("gpsDot");
+  const text = document.getElementById("gpsStatusText");
+
+  if (verifiedSite) {
+    banner.className = "rounded-xl p-3 text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800 flex items-center gap-2.5";
+    dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0";
+    text.textContent = `${isSimulated ? "[SIMULATED] " : ""}Verified: ${verifiedSite.name} (${verifiedSite.dist}m away)`;
+  } else {
+    banner.className = "rounded-xl p-3 text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800 flex items-center gap-2.5";
+    dot.className = "w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0";
+    text.textContent = `${isSimulated ? "[SIMULATED] " : ""}Outside Zone! Nearest: ${closest.name} (${closest.dist}m away)`;
+  }
+}
+
+function toggleTestMode() {
+  const enabled = document.getElementById("testModeToggle").checked;
+  const box = document.getElementById("testLocationBox");
+  if (enabled) {
+    box.classList.remove("hidden");
+    applySimulatedGPS();
+  } else {
+    box.classList.add("hidden");
+    refreshGPS();
+  }
+}
+
+function applySimulatedGPS() {
+  const val = document.getElementById("simSiteSelect").value;
+  if (val === "OUTSIDE") {
+    evaluateCoordinates(12.9716, 77.5946, true);
+    return;
+  }
+  const site = appState.locations.find((l) => l.id === val);
+  if (site) {
+    evaluateCoordinates(site.lat, site.lon, true);
+  }
+}
+
+function refreshGPS() {
+  if (document.getElementById("testModeToggle").checked) {
+    applySimulatedGPS();
+    return;
+  }
+
+  const banner = document.getElementById("gpsBanner");
+  const dot = document.getElementById("gpsDot");
+  const text = document.getElementById("gpsStatusText");
+
+  banner.className = "rounded-xl p-3 text-xs font-bold border border-dashed border-slate-300 bg-slate-50 text-slate-600 flex items-center gap-2.5";
+  dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping shrink-0";
+  text.textContent = "Acquiring live GPS fix...";
+
+  if (!navigator.geolocation) {
+    banner.className = "rounded-xl p-3 text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800 flex items-center gap-2.5";
+    dot.className = "w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0";
+    text.textContent = "GPS unavailable. Turn ON 'Test GPS Mode' above to test indoors.";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => evaluateCoordinates(pos.coords.latitude, pos.coords.longitude, false),
+    () => {
+      banner.className = "rounded-xl p-3 text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800 flex items-center gap-2.5";
+      dot.className = "w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0";
+      text.textContent = "GPS blocked/indoors. Turn ON 'Test GPS Mode' above to test.";
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+}
+
+// ============================================================================
+// 5-SECOND SECURITY COUNTDOWN
+// ============================================================================
+function startCountdown(boxEl, numEl, disabledEls, onDone) {
+  if (activeCountdown) clearInterval(activeCountdown);
+  let seconds = DELAY_SEC;
+  numEl.textContent = seconds;
+  boxEl.classList.remove("hidden");
+  disabledEls.forEach((el) => { if (el) el.disabled = true; });
+
+  activeCountdown = setInterval(() => {
+    seconds -= 1;
+    if (seconds > 0) {
+      numEl.textContent = seconds;
+    } else {
+      clearInterval(activeCountdown);
+      activeCountdown = null;
+      boxEl.classList.add("hidden");
+      disabledEls.forEach((el) => { if (el) el.disabled = false; });
+      onDone();
+    }
+  }, 1000);
+}
+
+// ============================================================================
+// EMPLOYEE PUNCH
+// ============================================================================
+function employeePunch(direction) {
+  unlockMobileAudio();
+  const code = document.getElementById("empSelect").value;
+  const pin = document.getElementById("empPinInput").value.trim();
+  const emp = appState.employees.find((e) => e.code === code);
+  if (!emp) return;
+
+  const spokenName = formatDisplayName(emp.name);
+
+  if (!pin || pin !== emp.pin) {
+    speakFemaleLoud(`Invalid PIN for ${spokenName}.`, "error");
+    showToast(`Invalid PIN for ${emp.code} ${emp.name}.`);
+    return;
+  }
+
+  if (!verifiedSite) {
+    speakFemaleLoud("Location access denied. Outside authorized sites.", "error");
+    showToast("Access Denied: Must be at Shivagange, Ganesh Temple, or Dabaspet.");
+    return;
+  }
+
+  const today = getTodayDate();
+  const existing = appState.logs.find((l) => l.code === emp.code && l.date === today);
+
+  if (direction === "IN" && existing && existing.inTime) {
+    speakFemaleLoud(`${spokenName}, you have already logged in today.`, "error");
+    showToast(`${emp.name} already punched IN today at ${existing.inTime}.`);
+    return;
+  }
+  if (direction === "OUT" && (!existing || !existing.inTime)) {
+    speakFemaleLoud(`${spokenName}, please log in first.`, "error");
+    showToast(`${emp.name} must punch DAILY IN before DAILY OUT.`);
+    return;
+  }
+  if (direction === "OUT" && existing.outTime) {
+    speakFemaleLoud(`${spokenName}, you have already logged out today.`, "error");
+    showToast(`${emp.name} already punched OUT today at ${existing.outTime}.`);
+    return;
+  }
+
+  document.getElementById("empCountdownLabel").textContent = `PIN Verified (${emp.name}) — Recording DAILY ${direction} in`;
+  startCountdown(
+    document.getElementById("empCountdownBox"),
+    document.getElementById("empCountdownNum"),
+    [document.getElementById("btnDailyIn"), document.getElementById("btnDailyOut")],
+    () => commitPunch(emp, direction)
+  );
+}
+
+function commitPunch(emp, direction) {
+  const date = getTodayDate();
+  const time = getCurrentTime();
+  const spokenName = formatDisplayName(emp.name);
+  let targetRecord = appState.logs.find((l) => l.code === emp.code && l.date === date);
+
+  if (direction === "IN") {
+    const status = time > SHIFT_CUTOFF ? "LATE" : "PRESENT";
+    targetRecord = {
+      id: Date.now(),
+      code: emp.code,
+      name: emp.name,
+      date,
+      inTime: time,
+      outTime: "",
+      status,
+      site: verifiedSite.name
+    };
+    appState.logs.unshift(targetRecord);
+    saveState();
+    speakFemaleLoud(`${spokenName}, you have logged in.`, "success");
+    showToast(`${spokenName}, you have logged in at ${verifiedSite.name} (${time})`);
+  } else {
+    targetRecord.outTime = time;
+    targetRecord.outSite = verifiedSite.name;
+    saveState();
+    speakFemaleLoud(`${spokenName}, you have logged out.`, "success");
+    showToast(`${spokenName}, you have logged out at ${verifiedSite.name} (${time})`);
+  }
+
+  document.getElementById("empPinInput").value = "";
+  renderEmployeeLogs();
+  renderAdminLogs();
+  syncAttendanceWithCloud(targetRecord);
+}
+
+// ============================================================================
+// EMPLOYER LOGIN & DASHBOARD
+// ============================================================================
+function adminLogin() {
+  unlockMobileAudio();
+  const entered = document.getElementById("admPinInput").value.trim();
+  if (entered !== EMPLOYER_PIN) {
+    speakFemaleLoud("Incorrect employer password.", "error");
+    showToast("Incorrect Employer PIN. Use 2026.");
+    return;
+  }
+
+  startCountdown(
+    document.getElementById("admCountdownBox"),
+    document.getElementById("admCountdownNum"),
+    [document.getElementById("btnUnlockAdm")],
+    () => {
+      isEmployerUnlocked = true;
+      document.getElementById("admPinInput").value = "";
+      document.getElementById("viewAdmGate").classList.add("hidden");
+      document.getElementById("viewAdm").classList.remove("hidden");
+      renderAdminLogs();
+      speakFemaleLoud("Employer dashboard unlocked.", "success");
+      showToast("Employer dashboard unlocked.");
+    }
+  );
+}
+
+function adminLogout() {
+  isEmployerUnlocked = false;
+  document.getElementById("viewAdm").classList.add("hidden");
+  document.getElementById("viewAdmGate").classList.remove("hidden");
+  showToast("Employer panel locked.");
+}
+
+// ============================================================================
+// RENDERING & STAFF/SITE MANAGEMENT
+// ============================================================================
+function onEmployeeSelectChange() {
+  const code = document.getElementById("empSelect").value;
+  const emp = appState.employees.find((e) => e.code === code);
+  document.getElementById("empPinInput").value = "";
+  if (emp) {
+    document.getElementById("pinHintBadge").textContent = `PIN: ${emp.pin}`;
+  }
+  renderEmployeeLogs();
+}
+
+function renderDropdowns() {
+  const empSel = document.getElementById("empSelect");
+  const prevEmp = empSel.value;
+  empSel.innerHTML = appState.employees
+    .map((e) => `<option value="${e.code}">${e.code} — ${e.name}</option>`)
+    .join("");
+  if (prevEmp && appState.employees.some((e) => e.code === prevEmp)) {
+    empSel.value = prevEmp;
+  }
+
+  document.getElementById("adminSiteSelect").innerHTML = appState.locations
+    .map((l) => `<option value="${l.id}">${l.name} (${l.radius}m radius)</option>`)
+    .join("");
+
+  document.getElementById("siteSummaryList").innerHTML = appState.locations
+    .map(
+      (l) => `<div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-slate-900">${l.name}</span>
+        <span class="font-mono text-[11px] text-slate-500">${l.lat.toFixed(4)}, ${l.lon.toFixed(4)} • <b>${l.radius}m</b></span>
+      </div>`
+    )
+    .join("");
+}
+
+function renderEmployeeLogs() {
+  const code = document.getElementById("empSelect").value;
+  const tbody = document.getElementById("empLogBody");
+  const rows = appState.logs.filter((l) => l.code === code).slice(0, 15);
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400 font-normal">No punches recorded yet.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows
+    .map(
+      (r) => `<tr>
+        <td class="py-2.5 pr-2 font-mono text-[11px]">${r.date}</td>
+        <td class="py-2.5 px-2 text-emerald-700 font-bold">${r.inTime || "--"}</td>
+        <td class="py-2.5 px-2 text-rose-700 font-bold">${r.outTime || "--"}</td>
+        <td class="py-2.5 pl-2">${r.site}</td>
+      </tr>`
+    )
+    .join("");
+}
+
+function renderAdminLogs() {
+  const filterDate = document.getElementById("adminDateFilter").value;
+  const tbody = document.getElementById("adminLogBody");
+  const rows = filterDate ? appState.logs.filter((l) => l.date === filterDate) : appState.logs;
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="py-5 text-center text-slate-400 font-normal">No attendance records found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows
+    .map((r) => {
+      const badgeClass = r.status === "LATE" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
+      return `<tr>
+        <td class="py-2.5 pr-2"><div class="font-extrabold text-slate-900">${r.code} ${r.name}</div><div class="text-[11px] text-slate-400 font-mono">${r.date}</div></td>
+        <td class="py-2.5 px-2"><div class="text-emerald-700">IN: ${r.inTime || "--"}</div><div class="text-rose-700">OUT: ${r.outTime || "--"}</div></td>
+        <td class="py-2.5 px-2"><div>${r.site}</div><span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${r.status}</span></td>
+        <td class="py-2.5 pl-2 text-right"><button type="button" onclick="requestDeleteLog(${r.id})" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200">Del</button></td>
+      </tr>`;
+    })
+    .join("");
+}
+
+function clearDateFilter() {
+  document.getElementById("adminDateFilter").value = "";
+  renderAdminLogs();
+}
+
+function requestDeleteLog(id) {
+  openConfirm("Delete Log Entry", "Remove this attendance record permanently?", async () => {
+    appState.logs = appState.logs.filter((l) => l.id !== id);
+    saveState();
+    renderEmployeeLogs();
+    renderAdminLogs();
+    try {
+      await deleteRecordFromCentralDB(id);
+    } catch (e) {}
+    showToast("Record deleted.");
+  });
+}
+
+function addNewStaff() {
+  const nameEl = document.getElementById("newStaffName");
+  const pinEl = document.getElementById("newStaffPin");
+  const name = nameEl.value.trim().toUpperCase();
+  const pin = pinEl.value.trim();
+
+  if (!name || pin.length < 4) {
+    showToast("Enter staff name and at least a 4-digit PIN.");
+    return;
+  }
+
+  const nextCode = String(appState.employees.length + 1).padStart(2, "0");
+  appState.employees.push({ code: nextCode, name, pin });
+  nameEl.value = "";
+  pinEl.value = "";
+  saveState();
+  renderDropdowns();
+  showToast(`Added ${nextCode} ${name} (PIN: ${pin})`);
+}
+
+function updateSiteToCurrentGPS() {
+  if (!currentCoords) {
+    showToast("No GPS coordinates active. Refresh GPS first.");
+    return;
+  }
+  const siteId = document.getElementById("adminSiteSelect").value;
+  const site = appState.locations.find((l) => l.id === siteId);
+  if (!site) return;
+
+  site.lat = currentCoords.lat;
+  site.lon = currentCoords.lon;
+  saveState();
+  renderDropdowns();
+  evaluateCoordinates(currentCoords.lat, currentCoords.lon, document.getElementById("testModeToggle").checked);
+  showToast(`${site.name} updated to current GPS pin.`);
+}
+
+function openRadiusModal() {
+  const siteId = document.getElementById("adminSiteSelect").value;
+  const site = appState.locations.find((l) => l.id === siteId);
+  if (!site) return;
+
+  document.getElementById("radiusModalTitle").textContent = `Edit Radius — ${site.name}`;
+  document.getElementById("radiusModalInput").value = site.radius;
+  const modal = document.getElementById("radiusModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeRadiusModal(saved) {
+  const modal = document.getElementById("radiusModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  if (!saved) return;
+
+  const val = Number(document.getElementById("radiusModalInput").value);
+  if (!val || val < 10) {
+    showToast("Enter a valid radius in meters.");
+    return;
+  }
+
+  const siteId = document.getElementById("adminSiteSelect").value;
+  const site = appState.locations.find((l) => l.id === siteId);
+  if (site) {
+    site.radius = val;
+    saveState();
+    renderDropdowns();
+    if (currentCoords) {
+      evaluateCoordinates(currentCoords.lat, currentCoords.lon, document.getElementById("testModeToggle").checked);
+    }
+    showToast(`${site.name} radius updated to ${val}m.`);
+  }
+}
+
+// ============================================================================
+// EXPORT (FORMULA-INJECTION PROTECTED CSV) & JSON BACKUP / RESTORE
+// ============================================================================
+function sanitizeCsvCell(value) {
+  const str = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+function exportCSV() {
+  const headers = ["Code", "Name", "Date", "InTime", "OutTime", "Status", "Location"];
+  const rows = appState.logs.map((r) =>
+    [r.code, r.name, r.date, r.inTime || "", r.outTime || "", r.status || "", r.site || ""]
+      .map(sanitizeCsvCell)
+      .join(",")
+  );
+  const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = `Bikaner_House_Attendance_${getTodayDate()}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast("CSV exported.");
+}
+
+function backupJSON() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json;charset=utf-8;" });
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = `Bikaner_House_Backup_${getTodayDate()}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast("JSON backup downloaded.");
+}
+
+function restoreAttendanceJSON(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.locations) && Array.isArray(parsed.logs)) {
+        appState = parsed;
+        saveState();
+        renderDropdowns();
+        renderEmployeeLogs();
+        renderAdminLogs();
+        showToast("JSON backup restored successfully.");
+      } else {
+        showToast("Invalid backup structure.");
+      }
+    } catch (e) {
+      showToast("Could not parse JSON file.");
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = "";
+}
+
+// ============================================================================
+// NAVIGATION & BOOTSTRAP
+// ============================================================================
+function switchTab(tab) {
+  const tabEmp = document.getElementById("tabEmp");
+  const tabAdm = document.getElementById("tabAdm");
+
+  if (tab === "emp") {
+    tabEmp.className = "py-3.5 text-sm font-bold tracking-wider uppercase border-b-4 border-amber-500 text-white bg-slate-950 transition";
+    tabAdm.className = "py-3.5 text-sm font-bold tracking-wider uppercase border-b-4 border-transparent text-slate-400 hover:text-slate-200 transition";
+    document.getElementById("viewEmp").classList.remove("hidden");
+    document.getElementById("viewAdmGate").classList.add("hidden");
+    document.getElementById("viewAdm").classList.add("hidden");
+  } else {
+    tabAdm.className = "py-3.5 text-sm font-bold tracking-wider uppercase border-b-4 border-amber-500 text-white bg-slate-950 transition";
+    tabEmp.className = "py-3.5 text-sm font-bold tracking-wider uppercase border-b-4 border-transparent text-slate-400 hover:text-slate-200 transition";
+    document.getElementById("viewEmp").classList.add("hidden");
+    if (isEmployerUnlocked) {
+      document.getElementById("viewAdmGate").classList.add("hidden");
+      document.getElementById("viewAdm").classList.remove("hidden");
+      renderAdminLogs();
+    } else {
+      document.getElementById("viewAdm").classList.add("hidden");
+      document.getElementById("viewAdmGate").classList.remove("hidden");
+    }
+  }
+}
+
+setInterval(() => {
+  const el = document.getElementById("liveClock");
+  if (el) el.textContent = new Date().toLocaleTimeString();
+}, 1000);
+
+document.getElementById("todayDateLabel").textContent = getTodayDate();
+document.getElementById("liveClock").textContent = new Date().toLocaleTimeString();
+initFemaleVoice();
+renderDropdowns();
+onEmployeeSelectChange();
+refreshGPS();
+syncAttendanceWithCloud();
+
+// ============================================================================
+// PWA SERVICE WORKER REGISTRATION
+// ============================================================================
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./service-worker.js")
+      .then((reg) => console.log("Bikaner House Service Worker registered:", reg.scope))
+      .catch((err) => console.warn("Service Worker registration skipped:", err));
+  });
+}
+</script>
+</body>
+</html>
